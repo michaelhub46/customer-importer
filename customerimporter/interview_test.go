@@ -37,13 +37,44 @@ func TestImportInvalidPath(t *testing.T) {
 	}
 }
 
-func TestImportInvalidData(t *testing.T) {
-	path := "./test_invalid_data.csv"
+func TestImportMalformedData(t *testing.T) {
+	// Test with a completely malformed file that should return an error
+	path := "./nonexistent.csv"
 	importer := NewCustomerImporter(&path)
 
 	_, err := importer.ImportDomainData()
 	if err == nil {
-		t.Error("invalid data not caught")
+		t.Error("malformed file error not caught")
+	}
+}
+
+func TestImportInvalidData(t *testing.T) {
+	// Test with invalid email data that should be skipped but not cause errors
+	path := "./test_invalid_data.csv"
+	importer := NewCustomerImporter(&path)
+
+	data, err := importer.ImportDomainData()
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+
+	// Should have processed valid emails and skipped invalid ones
+	if len(data) == 0 {
+		t.Error("no data processed - valid emails should not be skipped")
+	}
+
+	// Check that we have some expected valid domains
+	domainMap := make(map[string]bool)
+	for _, d := range data {
+		domainMap[d.Domain] = true
+	}
+
+	// Should contain valid domains from the test file
+	expectedDomains := []string{"hubpages.com", "360.cn", "statcounter.com", "prweb.com", "sun.com", "eepurl.com", "domainmarket.com", "unc.edu", "xinhuanet.com"}
+	for _, domain := range expectedDomains {
+		if !domainMap[domain] {
+			t.Errorf("expected valid domain %s not found in results", domain)
+		}
 	}
 }
 

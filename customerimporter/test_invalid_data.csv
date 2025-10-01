@@ -10,3 +10,18 @@ James,Dean,jdeanw@domainmarket.com,Male,61.166.88.144
 Billy,Mendoza,bmendozax@unc.edu,Male,99.107.93.237
 Bad,Example1,invalid-email.com,Female,8.8.8.8
 Robert,Hall,rhallpj@xinhuanet.com,Male,116.141.78.197
+Invalid,NoAt,plaintext-no-at,Male,1.2.3.4
+Invalid,MultipleAt,user@@domain.com,Female,2.3.4.5
+Invalid,MultipleAt2,user@domain@extra.com,Male,3.4.5.6
+Invalid,EmptyEmail,,Female,4.5.6.7
+Invalid,WhitespaceOnly,   ,Male,5.6.7.8
+Invalid,AtStart,@startdomain.com,Female,6.7.8.9
+Invalid,AtEnd,user@,Male,7.8.9.10
+Invalid,NoDot,user@localhost,Female,8.9.10.11
+Invalid,SpaceInDomain,user@bad domain.com,Male,9.10.11.12
+Invalid,LeadingSpace, user@domain.com,Female,10.11.12.13
+Invalid,TrailingSpace,user@domain.com ,Male,11.12.13.14
+Invalid,OnlyAt,@,Female,12.13.14.15
+Invalid,DoubleAt,user@@,Male,13.14.15.16
+Invalid,TripleAt,@@@,Female,14.15.16.17
+Invalid,AtInMiddle,us@er@domain.com,Male,15.16.17.18
