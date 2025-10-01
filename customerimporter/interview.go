@@ -44,7 +44,9 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 	// Use buffered reader for better I/O performance
 	bufferedReader := bufio.NewReader(file)
 	csvReader := csv.NewReader(bufferedReader)
-	data := make(map[string]uint64)
+
+	// Pre-allocate with estimated capacity to reduce map resizing
+	data := make(map[string]uint64, 1000)
 
 	// skip first line with headers
 	line, readErr := csvReader.Read()
