@@ -12,8 +12,10 @@ import (
 	"encoding/csv"
 	"io"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 )
 
 type DomainData struct {
@@ -104,4 +106,112 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 		return cmp.Compare(l.Domain, r.Domain)
 	})
 	return domainData, nil
+}
+
+// ImportDomainDataSyncMap uses sync.Map for lock-free concurrent access
+func (ci CustomerImporter) ImportDomainDataSyncMap() ([]DomainData, error) {
+	file, err := os.Open(*ci.path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	bufferedReader := bufio.NewReader(file)
+	csvReader := csv.NewReader(bufferedReader)
+
+	// skip headers
+	_, readErr := csvReader.Read()
+	if readErr != nil {
+		return nil, readErr
+	}
+
+	// Channels and worker setup
+	linesChan := make(chan []string, 100)
+	numWorkers := runtime.NumCPU()
+	var wg sync.WaitGroup
+	var syncMap sync.Map
+
+	// Start workers
+	wg.Add(numWorkers)
+	for i := 0; i < numWorkers; i++ {
+		go func() {
+			defer wg.Done()
+			ci.processLinesWithSyncMap(linesChan, &syncMap)
+		}()
+	}
+
+	// Read and distribute lines
+	go func() {
+		defer close(linesChan)
+		for {
+			line, readErr := csvReader.Read()
+			if readErr == io.EOF {
+				break
+			}
+			if readErr != nil {
+				return
+			}
+			linesChan <- line
+		}
+	}()
+
+	// Wait for all workers to complete
+	wg.Wait()
+
+	// Convert sync.Map to sorted slice
+	var domainData []DomainData
+	syncMap.Range(func(key, value interface{}) bool {
+		domain := key.(string)
+		count := value.(uint64)
+		domainData = append(domainData, DomainData{
+			Domain:           domain,
+			CustomerQuantity: count,
+		})
+		return true
+	})
+
+	slices.SortFunc(domainData, func(l, r DomainData) int {
+		return cmp.Compare(l.Domain, r.Domain)
+	})
+	return domainData, nil
+}
+
+// processLinesWithSyncMap processes lines using sync.Map for concurrent counting
+func (ci CustomerImporter) processLinesWithSyncMap(linesChan <-chan []string, syncMap *sync.Map) {
+	for line := range linesChan {
+		if len(line) < 3 {
+			continue
+		}
+
+		email := strings.TrimSpace(line[2])
+		if email == "" {
+			continue
+		}
+
+		atCount := strings.Count(email, "@")
+		if atCount != 1 {
+			continue
+		}
+
+		atIndex := strings.LastIndexByte(email, '@')
+		if atIndex <= 0 || atIndex == len(email)-1 {
+			continue
+		}
+
+		domain := email[atIndex+1:]
+		if !strings.Contains(domain, ".") || strings.Contains(domain, " ") {
+			continue
+		}
+
+		// Atomic increment using sync.Map
+		for {
+			if existing, loaded := syncMap.LoadOrStore(domain, uint64(1)); loaded {
+				if syncMap.CompareAndSwap(domain, existing, existing.(uint64)+1) {
+					break
+				}
+			} else {
+				break
+			}
+		}
+	}
 }
