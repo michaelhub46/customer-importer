@@ -49,12 +49,17 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 	data := make(map[string]uint64, 1000)
 
 	// skip first line with headers
-	line, readErr := csvReader.Read()
+	_, readErr := csvReader.Read()
 	if readErr != nil {
-		fmt.Println(line, readErr)
 		return nil, readErr
 	}
-	for line, readErr := csvReader.Read(); readErr != io.EOF; line, readErr = csvReader.Read() {
+
+	// More efficient loop - avoid repeated assignment
+	for {
+		line, readErr := csvReader.Read()
+		if readErr == io.EOF {
+			break
+		}
 		if readErr != nil {
 			return nil, readErr
 		}
@@ -62,7 +67,7 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 		if email == "" || !found {
 			return nil, fmt.Errorf("error invalid email address: %s", line[2])
 		}
-		data[domain] += 1
+		data[domain]++
 	}
 	domainData := make([]DomainData, 0, len(data))
 	for k, v := range data {
