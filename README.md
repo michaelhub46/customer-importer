@@ -32,3 +32,15 @@ go build -o customer-importer.exe
 **Options:**
 - `-path` - Input CSV file (default: "./customers.csv")  
 - `-out` - Output file (default: terminal output)
+
+## What I did
+
+Based on the interview requirements, I implemented the following improvements:
+
+- **CLI Implementation**: Corrected command-line interface with `-path` and `-out` flags
+- **Buffered I/O**: Implemented buffered reader for improved I/O performance when processing large files
+- **Error Handling**: Added comprehensive error logging and handling throughout the application
+- **Email Validation**: Enhanced email validation to handle invalid and malformed email addresses
+- **Memory Optimization**: Pre-allocated data structures with estimated capacity to reduce memory allocations
+- **Concurrent Processing**: Added concurrent processing capabilities for better performance on large datasets
+- **Comprehensive Test Suite**: Updated test cases to cover edge cases including invalid emails and malformed data
