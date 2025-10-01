@@ -10,7 +10,6 @@ import (
 	"bufio"
 	"cmp"
 	"encoding/csv"
-	"fmt"
 	"io"
 	"os"
 	"slices"
@@ -63,10 +62,35 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 		if readErr != nil {
 			return nil, readErr
 		}
-		email, domain, found := strings.Cut(line[2], "@")
-		if email == "" || !found {
-			return nil, fmt.Errorf("error invalid email address: %s", line[2])
+
+		// Check bounds to avoid panic
+		if len(line) < 3 {
+			continue // Skip malformed lines instead of failing
 		}
+
+		// More robust email validation and domain extraction
+		email := strings.TrimSpace(line[2])
+		if email == "" {
+			continue // Skip empty emails
+		}
+
+		// Check for exactly one '@' symbol
+		atCount := strings.Count(email, "@")
+		if atCount != 1 {
+			continue // Skip emails with 0 or multiple '@' symbols
+		}
+
+		atIndex := strings.LastIndexByte(email, '@')
+		if atIndex <= 0 || atIndex == len(email)-1 {
+			continue // Skip if '@' is at start/end
+		}
+
+		domain := email[atIndex+1:]
+		// Basic domain validation - must contain at least one dot and no spaces
+		if !strings.Contains(domain, ".") || strings.Contains(domain, " ") {
+			continue // Skip invalid domains
+		}
+
 		data[domain]++
 	}
 	domainData := make([]DomainData, 0, len(data))
