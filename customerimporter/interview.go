@@ -7,6 +7,7 @@
 package customerimporter
 
 import (
+	"bufio"
 	"cmp"
 	"encoding/csv"
 	"fmt"
@@ -39,7 +40,10 @@ func (ci CustomerImporter) ImportDomainData() ([]DomainData, error) {
 		return nil, err
 	}
 	defer file.Close()
-	csvReader := csv.NewReader(file)
+
+	// Use buffered reader for better I/O performance
+	bufferedReader := bufio.NewReader(file)
+	csvReader := csv.NewReader(bufferedReader)
 	data := make(map[string]uint64)
 
 	// skip first line with headers
