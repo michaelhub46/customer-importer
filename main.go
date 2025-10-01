@@ -27,7 +27,7 @@ func main() {
 	importer := customerimporter.NewCustomerImporter(opts.path)
 	data, err := importer.ImportDomainData()
 	if err != nil {
-		slog.Error("error importing customer data: ", err)
+		slog.Error("error importing customer data", "error", err)
 		return
 	}
 	if *opts.outFile == "" {
@@ -35,7 +35,7 @@ func main() {
 	} else {
 		exporter := exporter.NewCustomerExporter(opts.outFile)
 		if saveErr := exporter.ExportData(data); saveErr != nil {
-			slog.Error("error saving domain data: ", saveErr)
+			slog.Error("error saving domain data", "error", saveErr)
 		}
 	}
 }
